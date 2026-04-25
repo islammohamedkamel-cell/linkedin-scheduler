@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedAI — Create Post</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #0a0a0f; --paper: #f5f2ec; --gold: #c9a84c; --gold-light: #e8d5a3; --muted: #6b6860; --border: rgba(0,0,0,0.1); --surface: #fff; --blue: #0a66c2; --green: #16a34a; }
+    body { background: var(--paper); color: var(--ink); font-family: "DM Sans", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+
+    header { padding: 1.25rem 2.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: rgba(245,242,236,0.9); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 10; }
+    .logo { font-family: "Instrument Serif", serif; font-size: 1.3rem; }
+    .logo span { color: var(--gold); }
+    .user-info { display: flex; align-items: center; gap: 0.75rem; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-light); }
+    .user-name { font-size: 0.875rem; font-weight: 500; }
+    .logout-btn { font-size: 0.75rem; color: var(--muted); text-decoration: none; padding: 0.35rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; transition: all 0.15s; }
+    .logout-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); padding: 0 2.5rem; }
+    .tab { padding: 0.875rem 1.5rem; font-size: 0.875rem; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none; font-family: "DM Sans", sans-serif; }
+    .tab:hover { color: var(--ink); }
+    .tab.active { color: var(--ink); border-bottom-color: var(--gold); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Compose */
+    .layout { flex: 1; display: grid; grid-template-columns: 400px 1fr; gap: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; padding: 2.5rem; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; height: fit-content; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .panel-title { font-family: "Instrument Serif", serif; font-size: 1.4rem; margin-bottom: 1.75rem; }
+    .field { margin-bottom: 1.25rem; }
+    label { display: block; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+    textarea, input[type="datetime-local"], input[type="text"], input[type="date"], input[type="time"], select { width: 100%; background: var(--paper); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem 1rem; font-family: "DM Sans", sans-serif; font-size: 0.9rem; color: var(--ink); resize: vertical; transition: border-color 0.15s; outline: none; }
+    textarea:focus, input:focus, select:focus { border-color: var(--gold); }
+    input[type="datetime-local"], input[type="date"], input[type="time"] { resize: none; cursor: pointer; }
+    .segmented { display: grid; gap: 0.5rem; }
+    .segmented.cols-2 { grid-template-columns: 1fr 1fr; }
+    .segmented.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .seg-btn { background: var(--paper); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.75rem; font-family: "DM Sans", sans-serif; font-size: 0.8rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.15s; text-align: center; }
+    .seg-btn:hover { border-color: var(--gold-light); color: var(--ink); }
+    .seg-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .generate-btn { width: 100%; background: var(--gold); color: var(--ink); border: none; border-radius: 6px; padding: 0.875rem; font-family: "DM Sans", sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .generate-btn:hover:not(:disabled) { background: #b8923d; transform: translateY(-1px); }
+    .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .preview-panel { display: flex; flex-direction: column; gap: 1rem; }
+    .preview-header { display: flex; justify-content: space-between; align-items: center; }
+    .preview-title { font-family: "Instrument Serif", serif; font-size: 1.4rem; }
+    .char-count { font-size: 0.75rem; color: var(--muted); }
+    .char-count.warn { color: #d97706; }
+    .char-count.over { color: #dc2626; }
+    .post-editor { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem; box-shadow: 0 2px 12px rgba(0,0,0,0.04); position: relative; min-height: 320px; }
+    .post-textarea { width: 100%; min-height: 260px; border: none; background: transparent; font-family: "DM Sans", sans-serif; font-size: 0.95rem; line-height: 1.7; color: var(--ink); resize: none; outline: none; }
+    .placeholder-state { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; color: var(--muted); pointer-events: none; transition: opacity 0.3s; }
+    .placeholder-icon { font-size: 2.5rem; opacity: 0.3; }
+    .loading-dots { display: flex; gap: 6px; }
+    .loading-dots span { width: 8px; height: 8px; background: var(--gold); border-radius: 50%; animation: bounce 1s infinite; }
+    .loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce { 0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-8px);opacity:1} }
+    .action-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .copy-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem 1.25rem; font-family: "DM Sans", sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; color: var(--ink); }
+    .copy-btn:hover { background: var(--paper); }
+    .schedule-btn { background: var(--surface); border: 1px solid var(--gold); color: var(--gold); border-radius: 6px; padding: 0.75rem 1.25rem; font-family: "DM Sans", sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+    .schedule-btn:hover:not(:disabled) { background: var(--gold-light); }
+    .schedule-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .publish-btn { flex: 1; background: var(--blue); color: #fff; border: none; border-radius: 6px; padding: 0.75rem 1.5rem; font-family: "DM Sans", sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .publish-btn:hover:not(:disabled) { background: #094d94; }
+    .publish-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--surface); border-radius: 16px; padding: 2rem; width: 420px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); transform: translateY(20px); transition: transform 0.2s; }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-title { font-family: "Instrument Serif", serif; font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .modal-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+    .btn-cancel { flex: 1; background: var(--paper); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; font-family: "DM Sans", sans-serif; font-size: 0.875rem; cursor: pointer; color: var(--muted); }
+    .btn-confirm { flex: 2; background: var(--gold); border: none; border-radius: 6px; padding: 0.75rem; font-family: "DM Sans", sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; color: var(--ink); }
+    .btn-confirm:hover { background: #b8923d; }
+
+    /* ── Monthly Planner ── */
+    .monthly-container { max-width: 1100px; margin: 0 auto; padding: 2.5rem; width: 100%; }
+    .monthly-header { margin-bottom: 2rem; }
+    .monthly-title { font-family: "Instrument Serif", serif; font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .monthly-sub { color: var(--muted); font-size: 0.9rem; }
+
+    .planner-grid { display: grid; grid-template-columns: 360px 1fr; gap: 2rem; align-items: start; }
+
+    .planner-form { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .planner-form-title { font-family: "Instrument Serif", serif; font-size: 1.2rem; margin-bottom: 1.5rem; }
+
+    .big-btn { width: 100%; background: var(--ink); color: #fff; border: none; border-radius: 8px; padding: 1rem; font-family: "DM Sans", sans-serif; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-top: 0.5rem; }
+    .big-btn:hover:not(:disabled) { background: #1a1a2e; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+    .big-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .big-btn.green { background: var(--green); }
+    .big-btn.green:hover:not(:disabled) { background: #15803d; }
+
+    /* Progress bar */
+    .progress-wrap { display: none; margin-top: 1.25rem; }
+    .progress-wrap.show { display: block; }
+    .progress-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+    .progress-bar { height: 6px; background: var(--paper); border-radius: 100px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: var(--gold); border-radius: 100px; transition: width 0.4s ease; width: 0%; }
+
+    /* Posts preview */
+    .posts-preview { display: flex; flex-direction: column; gap: 1rem; }
+    .preview-top { display: flex; justify-content: space-between; align-items: center; }
+    .preview-top-title { font-family: "Instrument Serif", serif; font-size: 1.2rem; }
+    .schedule-all-btn { background: var(--green); color: #fff; border: none; border-radius: 6px; padding: 0.6rem 1.25rem; font-family: "DM Sans", sans-serif; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.4rem; }
+    .schedule-all-btn:hover { background: #15803d; }
+    .schedule-all-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .monthly-post-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 6px rgba(0,0,0,0.04); }
+    .mpc-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem; }
+    .mpc-day { width: 40px; height: 40px; background: var(--ink); color: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 500; flex-shrink: 0; }
+    .mpc-meta { flex: 1; }
+    .mpc-topic { font-size: 0.85rem; font-weight: 500; color: var(--ink); }
+    .mpc-date { font-size: 0.75rem; color: var(--muted); margin-top: 0.1rem; }
+    .mpc-status { font-size: 0.7rem; font-weight: 500; padding: 0.2rem 0.6rem; border-radius: 100px; }
+    .mpc-status.pending { background: #fef9c3; color: #854d0e; }
+    .mpc-status.scheduled { background: #dbeafe; color: #1d4ed8; }
+    .mpc-content { font-size: 0.85rem; line-height: 1.6; color: var(--muted); white-space: pre-wrap; max-height: 80px; overflow: hidden; position: relative; border-top: 1px solid var(--border); padding-top: 0.75rem; cursor: pointer; }
+    .mpc-content.expanded { max-height: none; }
+    .mpc-content:not(.expanded)::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 30px; background: linear-gradient(transparent, white); }
+    .mpc-footer { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+    .mpc-edit-btn { font-size: 0.75rem; background: none; border: 1px solid var(--border); border-radius: 4px; padding: 0.25rem 0.6rem; cursor: pointer; font-family: "DM Sans", sans-serif; color: var(--muted); }
+    .mpc-edit-btn:hover { background: var(--paper); }
+
+    .empty-planner { text-align: center; padding: 4rem 2rem; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .empty-planner-icon { font-size: 3rem; opacity: 0.2; margin-bottom: 1rem; }
+
+    /* Scheduled tab */
+    .sched-container { max-width: 1100px; margin: 0 auto; padding: 2.5rem; width: 100%; }
+    .sched-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .sched-title { font-family: "Instrument Serif", serif; font-size: 1.8rem; }
+    .refresh-btn { font-size: 0.8rem; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.9rem; cursor: pointer; font-family: "DM Sans", sans-serif; }
+    .refresh-btn:hover { background: var(--paper); }
+    .posts-grid { display: flex; flex-direction: column; gap: 1rem; }
+    .post-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; gap: 1.5rem; align-items: flex-start; }
+    .post-card-time { min-width: 110px; text-align: center; background: var(--paper); border-radius: 8px; padding: 0.75rem; }
+    .post-card-day { font-size: 1.8rem; font-weight: 500; line-height: 1; }
+    .post-card-month { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-top: 0.2rem; }
+    .post-card-clock { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; font-weight: 500; }
+    .post-card-body { flex: 1; }
+    .post-card-content { font-size: 0.9rem; line-height: 1.6; color: var(--ink); white-space: pre-wrap; max-height: 80px; overflow: hidden; position: relative; }
+    .post-card-content.expanded { max-height: none; }
+    .post-card-content:not(.expanded)::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 30px; background: linear-gradient(transparent, white); }
+    .post-card-meta { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap; }
+    .status-badge { font-size: 0.7rem; font-weight: 500; padding: 0.2rem 0.6rem; border-radius: 100px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .status-scheduled { background: #dbeafe; color: #1d4ed8; }
+    .status-published { background: #dcfce7; color: #15803d; }
+    .status-failed { background: #fee2e2; color: #dc2626; }
+    .status-cancelled { background: #f3f4f6; color: #6b7280; }
+    .source-badge { font-size: 0.7rem; color: var(--muted); background: var(--paper); padding: 0.2rem 0.5rem; border-radius: 100px; border: 1px solid var(--border); }
+    .expand-btn { font-size: 0.75rem; color: var(--muted); background: none; border: none; cursor: pointer; font-family: "DM Sans", sans-serif; padding: 0; }
+    .cancel-post-btn { margin-left: auto; font-size: 0.75rem; color: #dc2626; background: none; border: 1px solid #fecaca; border-radius: 4px; padding: 0.25rem 0.6rem; cursor: pointer; font-family: "DM Sans", sans-serif; }
+    .cancel-post-btn:hover { background: #fee2e2; }
+    .empty-state { text-align: center; padding: 5rem 2rem; color: var(--muted); }
+    .empty-icon { font-size: 3rem; opacity: 0.2; margin-bottom: 1rem; }
+
+    /* Edit post modal */
+    .edit-modal { width: 560px; }
+    .edit-textarea { min-height: 200px; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 2rem; right: 2rem; padding: 0.875rem 1.5rem; border-radius: 8px; font-size: 0.875rem; font-weight: 500; transform: translateY(100px); opacity: 0; transition: all 0.3s; z-index: 200; max-width: 360px; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--ink); color: #fff; }
+    .toast.error { background: #dc2626; color: #fff; }
+    .toast.info { background: var(--blue); color: #fff; }
+
+    @media (max-width: 900px) { .layout, .planner-grid { grid-template-columns: 1fr; } .tabs { padding: 0 1rem; overflow-x: auto; } .monthly-container, .sched-container { padding: 1.5rem 1rem; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Linked<span>AI</span></div>
+  <div class="user-info">
+    <img class="avatar" id="avatar" src="" alt="" />
+    <span class="user-name" id="userName"></span>
+    <a href="/auth/logout" class="logout-btn">Sign out</a>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('compose')">✦ Compose</button>
+  <button class="tab" onclick="switchTab('monthly')">📆 Monthly Planner</button>
+  <button class="tab" onclick="switchTab('scheduled')" id="schedTab">📅 Scheduled <span id="schedCount"></span></button>
+</div>
+
+<!-- ── Compose Tab ── -->
+<div class="tab-panel active" id="composePanel">
+  <div class="layout">
+    <div class="panel">
+      <div class="panel-title">Craft your post</div>
+      <div class="field">
+        <label>Topic / Idea</label>
+        <textarea id="topic" rows="4" placeholder="e.g. How I went from junior dev to senior in 18 months..."></textarea>
+      </div>
+      <div class="field">
+        <label>Tone</label>
+        <div class="segmented cols-2" id="toneGroup">
+          <button class="seg-btn active" data-value="professional">Professional</button>
+          <button class="seg-btn" data-value="casual">Casual</button>
+          <button class="seg-btn" data-value="inspirational">Inspirational</button>
+          <button class="seg-btn" data-value="educational">Educational</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Length</label>
+        <div class="segmented cols-3" id="lengthGroup">
+          <button class="seg-btn" data-value="short">Short</button>
+          <button class="seg-btn active" data-value="medium">Medium</button>
+          <button class="seg-btn" data-value="long">Long</button>
+        </div>
+      </div>
+      <button class="generate-btn" id="generateBtn" onclick="generatePost()">
+        <span id="generateLabel">✦ Generate with Claude</span>
+      </button>
+    </div>
+    <div class="preview-panel">
+      <div class="preview-header">
+        <div class="preview-title">Your post</div>
+        <div class="char-count" id="charCount">0 / 3000</div>
+      </div>
+      <div class="post-editor">
+        <div class="placeholder-state" id="placeholder">
+          <div class="placeholder-icon">✦</div>
+          <p>Your post will appear here</p>
+        </div>
+        <div class="loading-dots" id="loadingDots" style="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">
+          <span></span><span></span><span></span>
+        </div>
+        <textarea class="post-textarea" id="postContent" oninput="updateCharCount()"></textarea>
+      </div>
+      <div class="action-row">
+        <button class="copy-btn" onclick="copyPost()" id="copyBtn" disabled>Copy</button>
+        <button class="schedule-btn" onclick="openScheduleModal()" id="scheduleBtn" disabled>📅 Schedule</button>
+        <button class="publish-btn" onclick="publishPost()" id="publishBtn" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          Publish Now
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Monthly Planner Tab ── -->
+<div class="tab-panel" id="monthlyPanel">
+  <div class="monthly-container">
+    <div class="monthly-header">
+      <div class="monthly-title">Monthly Content Planner</div>
+      <div class="monthly-sub">Generate 30 unique posts and auto-schedule them — one per day at your chosen time.</div>
+    </div>
+
+    <div class="planner-grid">
+      <!-- Form -->
+      <div class="planner-form">
+        <div class="planner-form-title">Plan your month</div>
+
+        <div class="field">
+          <label>Your Niche / Industry</label>
+          <input type="text" id="plannerNiche" placeholder="e.g. Software Engineering, Marketing, Finance..." />
+        </div>
+
+        <div class="field">
+          <label>Post Tone</label>
+          <select id="plannerTone">
+            <option value="professional">Professional</option>
+            <option value="casual">Casual & Conversational</option>
+            <option value="inspirational">Inspirational</option>
+            <option value="educational">Educational</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Start Date</label>
+          <input type="date" id="plannerStartDate" />
+        </div>
+
+        <div class="field">
+          <label>Daily Post Time</label>
+          <input type="time" id="plannerPostTime" value="09:00" />
+        </div>
+
+        <button class="big-btn" id="generateMonthlyBtn" onclick="generateMonthly()">
+          <span id="generateMonthlyLabel">✦ Generate 30 Posts</span>
+        </button>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-label">
+            <span id="progressText">Generating posts...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+      </div>
+
+      <!-- Posts preview -->
+      <div class="posts-preview" id="postsPreview">
+        <div class="empty-planner">
+          <div class="empty-planner-icon">📆</div>
+          <p>Fill in the form and click <strong>Generate 30 Posts</strong> to create your monthly content plan.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Scheduled Tab ── -->
+<div class="tab-panel" id="scheduledPanel">
+  <div class="sched-container">
+    <div class="sched-header">
+      <div class="sched-title">Scheduled Posts</div>
+      <button class="refresh-btn" onclick="loadScheduled()">↻ Refresh</button>
+    </div>
+    <div class="posts-grid" id="postsGrid">
+      <div class="empty-state"><div class="empty-icon">📅</div><p>No scheduled posts yet.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Single schedule modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">Schedule Post</div>
+    <div class="modal-sub">Pick when you want this post to go live.</div>
+    <div class="field">
+      <label>Date & Time</label>
+      <input type="datetime-local" id="scheduleDateTime" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('modalOverlay')">Cancel</button>
+      <button class="btn-confirm" onclick="confirmSchedule()">📅 Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit post modal -->
+<div class="modal-overlay" id="editModalOverlay">
+  <div class="modal edit-modal">
+    <div class="modal-title">Edit Post</div>
+    <div class="modal-sub">Edit the content before scheduling.</div>
+    <div class="field">
+      <label>Content</label>
+      <textarea class="edit-textarea" id="editContent" rows="8"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('editModalOverlay')">Cancel</button>
+      <button class="btn-confirm" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let selectedTone = "professional";
+  let selectedLength = "medium";
+  let monthlyPosts = [];
+  let editingIndex = null;
+
+  // Load profile
+  fetch("/api/me").then(r => r.json()).then(data => {
+    if (!data.authenticated) { location.href = "/"; return; }
+    document.getElementById("userName").textContent = data.profile.name;
+    const av = document.getElementById("avatar");
+    if (data.profile.picture) { av.src = data.profile.picture; } else { av.style.display = "none"; }
+  });
+
+  // Set default start date to tomorrow
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  document.getElementById("plannerStartDate").value = tomorrow.toISOString().split("T")[0];
+  document.getElementById("plannerStartDate").min = tomorrow.toISOString().split("T")[0];
+
+  // Tab switching
+  function switchTab(tab) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    const map = { compose: [0, "composePanel"], monthly: [1, "monthlyPanel"], scheduled: [2, "scheduledPanel"] };
+    document.querySelectorAll(".tab")[map[tab][0]].classList.add("active");
+    document.getElementById(map[tab][1]).classList.add("active");
+    if (tab === "scheduled") loadScheduled();
+  }
+
+  // Segmented controls
+  document.querySelectorAll("#toneGroup .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => { document.querySelectorAll("#toneGroup .seg-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); selectedTone = btn.dataset.value; });
+  });
+  document.querySelectorAll("#lengthGroup .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => { document.querySelectorAll("#lengthGroup .seg-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); selectedLength = btn.dataset.value; });
+  });
+
+  function updateCharCount() {
+    const count = document.getElementById("postContent").value.length;
+    const el = document.getElementById("charCount");
+    el.textContent = count + " / 3000";
+    el.className = "char-count" + (count > 3000 ? " over" : count > 2500 ? " warn" : "");
+    const has = count > 0;
+    document.getElementById("copyBtn").disabled = !has;
+    document.getElementById("scheduleBtn").disabled = !has;
+    document.getElementById("publishBtn").disabled = !has || count > 3000;
+    document.getElementById("placeholder").style.opacity = has ? "0" : "1";
+  }
+
+  async function generatePost() {
+    const topic = document.getElementById("topic").value.trim();
+    if (!topic) { showToast("Please enter a topic first", "error"); return; }
+    const btn = document.getElementById("generateBtn");
+    const label = document.getElementById("generateLabel");
+    const dots = document.getElementById("loadingDots");
+    btn.disabled = true; label.textContent = "Generating..."; dots.style.display = "flex";
+    document.getElementById("placeholder").style.opacity = "0";
+    document.getElementById("postContent").value = "";
+    updateCharCount();
+    try {
+      const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, tone: selectedTone, length: selectedLength }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      document.getElementById("postContent").value = data.post;
+      updateCharCount();
+      showToast("Post generated!", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+      document.getElementById("placeholder").style.opacity = "1";
+    } finally {
+      btn.disabled = false; label.textContent = "✦ Generate with Claude"; dots.style.display = "none";
+    }
+  }
+
+  async function publishPost() {
+    const content = document.getElementById("postContent").value.trim();
+    if (!content) return;
+    const btn = document.getElementById("publishBtn");
+    btn.disabled = true; btn.textContent = "Publishing...";
+    try {
+      const res = await fetch("/api/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      showToast("🎉 Published to LinkedIn!", "success");
+    } catch (err) { showToast(err.message, "error"); }
+    finally {
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg> Publish Now`;
+      updateCharCount();
+    }
+  }
+
+  function copyPost() { navigator.clipboard.writeText(document.getElementById("postContent").value).then(() => showToast("Copied!", "success")); }
+
+  function openScheduleModal() {
+    const now = new Date(); now.setMinutes(now.getMinutes() + 5);
+    document.getElementById("scheduleDateTime").min = now.toISOString().slice(0,16);
+    document.getElementById("scheduleDateTime").value = now.toISOString().slice(0,16);
+    document.getElementById("modalOverlay").classList.add("open");
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  document.getElementById("modalOverlay").addEventListener("click", e => { if (e.target === document.getElementById("modalOverlay")) closeModal("modalOverlay"); });
+  document.getElementById("editModalOverlay").addEventListener("click", e => { if (e.target === document.getElementById("editModalOverlay")) closeModal("editModalOverlay"); });
+
+  async function confirmSchedule() {
+    const scheduledAt = document.getElementById("scheduleDateTime").value;
+    if (!scheduledAt) { showToast("Pick a date and time", "error"); return; }
+    const content = document.getElementById("postContent").value.trim();
+    try {
+      const res = await fetch("/api/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content, scheduledAt: new Date(scheduledAt).toISOString() }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      closeModal("modalOverlay");
+      showToast("📅 Post scheduled!", "success");
+      loadScheduledCount();
+    } catch (err) { showToast(err.message, "error"); }
+  }
+
+  // ── Monthly Planner ──────────────────────────────────────────────────────────
+  async function generateMonthly() {
+    const niche = document.getElementById("plannerNiche").value.trim();
+    const tone = document.getElementById("plannerTone").value;
+    const startDate = document.getElementById("plannerStartDate").value;
+    const postTime = document.getElementById("plannerPostTime").value;
+
+    if (!niche) { showToast("Please enter your niche", "error"); return; }
+    if (!startDate) { showToast("Please pick a start date", "error"); return; }
+
+    const btn = document.getElementById("generateMonthlyBtn");
+    const label = document.getElementById("generateMonthlyLabel");
+    btn.disabled = true;
+    label.textContent = "Generating... (this takes ~2 min)";
+
+    const progressWrap = document.getElementById("progressWrap");
+    progressWrap.classList.add("show");
+    setProgress(5, "Generating 30 unique topics...");
+
+    try {
+      // Simulate progress while waiting
+      let prog = 5;
+      const progInterval = setInterval(() => {
+        prog = Math.min(prog + 2, 90);
+        const step = prog < 20 ? "Generating topics..." : prog < 50 ? "Writing posts..." : prog < 80 ? "Almost done..." : "Finalizing...";
+        setProgress(prog, step);
+      }, 2000);
+
+      const res = await fetch("/api/monthly/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ niche, tone, startDate, postTime }),
+      });
+
+      clearInterval(progInterval);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      setProgress(100, "Done! Review your posts below.");
+      monthlyPosts = data.posts;
+      renderMonthlyPosts();
+      showToast(`✅ 30 posts generated!`, "success");
+
+    } catch (err) {
+      showToast(err.message || "Failed to generate", "error");
+      progressWrap.classList.remove("show");
+    } finally {
+      btn.disabled = false;
+      label.textContent = "✦ Generate 30 Posts";
+    }
+  }
+
+  function setProgress(pct, text) {
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("progressPct").textContent = pct + "%";
+    document.getElementById("progressText").textContent = text;
+  }
+
+  function renderMonthlyPosts() {
+    const container = document.getElementById("postsPreview");
+    const allScheduled = monthlyPosts.every(p => p.scheduled);
+
+    container.innerHTML = `
+      <div class="preview-top">
+        <div class="preview-top-title">30 Posts Ready</div>
+        <button class="schedule-all-btn" onclick="scheduleAllPosts()" id="scheduleAllBtn" ${allScheduled ? "disabled" : ""}>
+          📅 ${allScheduled ? "All Scheduled ✓" : "Schedule All 30 Posts"}
+        </button>
+      </div>
+      ${monthlyPosts.map((post, i) => {
+        const date = new Date(post.scheduledAt);
+        const dateStr = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+        const timeStr = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        return `
+          <div class="monthly-post-card" id="mpc-${i}">
+            <div class="mpc-header">
+              <div class="mpc-day">Day ${post.day}</div>
+              <div class="mpc-meta">
+                <div class="mpc-topic">${escapeHtml(post.topic)}</div>
+                <div class="mpc-date">📅 ${dateStr} at ${timeStr}</div>
+              </div>
+              <span class="mpc-status ${post.scheduled ? "scheduled" : "pending"}">${post.scheduled ? "Scheduled" : "Pending"}</span>
+            </div>
+            <div class="mpc-content" id="mpc-content-${i}" onclick="toggleMpcExpand(${i})">${escapeHtml(post.content)}</div>
+            <div class="mpc-footer">
+              <button class="mpc-edit-btn" onclick="openEditModal(${i})">✏️ Edit</button>
+            </div>
+          </div>`;
+      }).join("")}
+    `;
+  }
+
+  function toggleMpcExpand(i) {
+    const el = document.getElementById(`mpc-content-${i}`);
+    el.classList.toggle("expanded");
+  }
+
+  function openEditModal(i) {
+    editingIndex = i;
+    document.getElementById("editContent").value = monthlyPosts[i].content;
+    document.getElementById("editModalOverlay").classList.add("open");
+  }
+
+  function saveEdit() {
+    if (editingIndex === null) return;
+    monthlyPosts[editingIndex].content = document.getElementById("editContent").value;
+    closeModal("editModalOverlay");
+    renderMonthlyPosts();
+    showToast("Post updated!", "success");
+  }
+
+  async function scheduleAllPosts() {
+    const btn = document.getElementById("scheduleAllBtn");
+    btn.disabled = true;
+    btn.textContent = "Scheduling...";
+    try {
+      const res = await fetch("/api/monthly/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ posts: monthlyPosts }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      monthlyPosts = monthlyPosts.map(p => ({ ...p, scheduled: true }));
+      renderMonthlyPosts();
+      showToast(`🎉 ${data.count} posts scheduled!`, "success");
+      loadScheduledCount();
+    } catch (err) {
+      showToast(err.message, "error");
+      btn.disabled = false;
+      btn.textContent = "📅 Schedule All 30 Posts";
+    }
+  }
+
+  // ── Scheduled tab ─────────────────────────────────────────────────────────────
+  async function loadScheduled() {
+    try {
+      const res = await fetch("/api/scheduled");
+      const data = await res.json();
+      renderPosts(data.posts || []);
+      updateSchedCount(data.posts || []);
+    } catch (err) { showToast("Failed to load", "error"); }
+  }
+
+  async function loadScheduledCount() {
+    try {
+      const res = await fetch("/api/scheduled");
+      const data = await res.json();
+      updateSchedCount(data.posts || []);
+    } catch {}
+  }
+
+  function updateSchedCount(posts) {
+    const pending = posts.filter(p => p.status === "scheduled").length;
+    document.getElementById("schedCount").textContent = pending > 0 ? `(${pending})` : "";
+  }
+
+  function renderPosts(posts) {
+    const grid = document.getElementById("postsGrid");
+    if (!posts.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><p>No scheduled posts yet.</p></div>`;
+      return;
+    }
+    grid.innerHTML = posts.map(post => {
+      const date = new Date(post.scheduledAt);
+      return `
+        <div class="post-card">
+          <div class="post-card-time">
+            <div class="post-card-day">${date.getDate()}</div>
+            <div class="post-card-month">${date.toLocaleString("default", { month: "short" })}</div>
+            <div class="post-card-clock">${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
+          </div>
+          <div class="post-card-body">
+            <div class="post-card-content" id="sc-${post.id}">${escapeHtml(post.content)}</div>
+            <div class="post-card-meta">
+              <span class="status-badge status-${post.status}">${post.status}</span>
+              ${post.source === "monthly" ? `<span class="source-badge">Monthly Plan</span>` : ""}
+              <button class="expand-btn" onclick="toggleExpand('${post.id}')">Show more</button>
+              ${post.status === "scheduled" ? `<button class="cancel-post-btn" onclick="cancelPost('${post.id}')">Cancel</button>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function toggleExpand(id) {
+    const el = document.getElementById(`sc-${id}`);
+    el.classList.toggle("expanded");
+  }
+
+  async function cancelPost(id) {
+    if (!confirm("Cancel this post?")) return;
+    try {
+      const res = await fetch(`/api/scheduled/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error((await res.json()).error);
+      showToast("Post cancelled", "success");
+      loadScheduled();
+    } catch (err) { showToast(err.message, "error"); }
+  }
+
+  function escapeHtml(str) {
+    return (str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function showToast(msg, type = "success") {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.className = `toast ${type} show`;
+    setTimeout(() => toast.classList.remove("show"), 4000);
+  }
+
+  loadScheduledCount();
+</script>
+</body>
+</html>

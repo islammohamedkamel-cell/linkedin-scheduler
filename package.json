@@ -1,0 +1,19 @@
+{
+  "name": "linkedin-claude-app",
+  "version": "1.0.0",
+  "description": "LinkedIn post generator powered by Claude AI",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "axios": "^1.7.0",
+    "dotenv": "^16.4.0",
+    "express": "^4.19.0",
+    "express-session": "^1.18.0",
+    "node-cron": "^4.2.1"
+  }
+}
